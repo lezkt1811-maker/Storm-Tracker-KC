@@ -45,6 +45,11 @@ jobs:
           md5sum /tmp/body
           curl -s -m 25 "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/ridge::USCOMP-N0Q-209901010000/7/30/48.png" -o /tmp/bogus.png -w "BOGUS %{http_code} %{size_download}\n"
           md5sum /tmp/bogus.png
+          echo "=== Live U.S. NEXRAD Radar: newest CONUS composite time + latest frame"
+          probe "https://mesonet.agron.iastate.edu/data/gis/images/4326/USCOMP/n0q_0.json"
+          head -c 400 /tmp/body; echo
+          M=$(( $(date -u -d '-10 min' +%M) / 5 * 5 ))
+          probe "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/ridge::USCOMP-N0Q-$(date -u -d '-10 min' +%Y%m%d%H)$(printf %02d $M)/4/3/6.png"
           probe "https://radar.weather.gov/ridge/standard/KEAX_loop.gif"
           probe "https://radar.weather.gov/ridge/standard/CENTGRLAKES_loop.gif"
           probe "https://radar.weather.gov/ridge/standard/CONUS-LARGE_loop.gif"

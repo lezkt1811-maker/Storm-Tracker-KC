@@ -55,6 +55,7 @@ build or install.
 | Aerosol optical depth, dust, PM2.5 | [Open-Meteo Air Quality](https://open-meteo.com/en/docs/air-quality-api) (Copernicus CAMS model) | Model estimate, not a satellite measurement |
 | Upper-air temperature/humidity (Trail Check) | [Open-Meteo](https://open-meteo.com) pressure-level forecast (300/250/200 hPa) | Free, keyless |
 | Precipitation radar | [RainViewer](https://www.rainviewer.com/api.html) | Free public tile API |
+| Live U.S. NEXRAD Radar (CONUS composite) | Iowa Environmental Mesonet `ridge::USCOMP-N0Q` tiles + `n0q_0.json` | Free, keyless; built from NOAA NEXRAD; 5-min updates |
 | NWS radar loop (KEAX) | [radar.weather.gov](https://radar.weather.gov) | Static animated GIF, lazy-loaded |
 | Wind/temperature overlay | [Windy.com](https://www.windy.com) embed | Lazy-loaded iframe, free embed |
 | Aircraft positions | [OpenSky Network](https://opensky-network.org) anonymous REST API | See limitations below |
@@ -220,6 +221,27 @@ small). Investigate → ✈️ Flight History draws every recorded path for the 
 The 30-minute gaps between recordings are never drawn or interpolated. Aircraft type
 isn't shown, because OpenSky's state feed doesn't include it. There are no owner,
 pilot or crew lookups.
+
+## Map tab: Live U.S. NEXRAD Radar
+
+A full-width, zoomable map of the nationwide NOAA NEXRAD composite (base
+reflectivity, `ridge::USCOMP-N0Q-YYYYMMDDHHMM` from Iowa Environmental Mesonet's
+tile cache: free, no key). It has play, pause, loop on/off, step, a slider,
+0.5×/1×/2× speed, a "Now" button, 30 min / 1 h / 2 h / 3 h loop lengths,
+"Whole country" and "Zoom to KC" buttons, and full screen.
+- **Newest time:** read from IEM's `data/gis/images/4326/USCOMP/n0q_0.json`. If the
+  browser can't read that file, it's estimated as 10 minutes before now, and the
+  status line says which one was used.
+- **Auto-refresh:** every 60 seconds (and when you return to the tab) new 5-minute
+  frames are added and the oldest dropped. If you're on the newest frame, the map
+  moves forward to the new one.
+- **Animation:** it pauses while the page is hidden. Frames that come back empty
+  are labeled NO DATA and skipped during playback.
+- **Loading:** radar pictures load only when the section scrolls into view.
+
+NOAA's own radar viewer (radar.weather.gov) can't be embedded as an interactive
+map, and its GIS services aren't verified for this app, so the IEM mosaic (made
+from the same NEXRAD data) is used instead.
 
 ## Map tab: Radar Theater
 

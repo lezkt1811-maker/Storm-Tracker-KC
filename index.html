@@ -255,6 +255,33 @@
   footer.app-footer{ text-align:center; color:var(--text-dim); font-size:0.72rem; padding:1.5rem 0 0.5rem; }
   footer.app-footer a{ text-decoration:underline; }
 
+
+  /* ===== Live U.S. NEXRAD Radar (full-width section) ===== */
+  .tab-content{ overflow-x:hidden; }
+  .full-bleed{ --fbw: min(1400px, calc(100vw - 2rem)); width:var(--fbw); margin-left:calc((100% - var(--fbw)) / 2); }
+  #conusMap{ height: clamp(340px, 68vh, 760px); width:100%; background:#05030C; }
+  .conus-controls{ gap:0.5rem; }
+  .conus-controls .btn{ padding:0.55rem 0.8rem; }
+  .conus-controls .btn.on{ border-color:var(--green); color:var(--green); box-shadow:0 0 10px rgba(57,255,136,0.25) inset; }
+  .conus-stamp{ position:absolute; left:0.6rem; bottom:0.6rem; z-index:900; background:rgba(5,3,12,0.82); color:var(--text);
+    border:1px solid var(--edge); border-radius:8px; padding:0.35rem 0.6rem; font-family:'IBM Plex Mono', monospace; font-size:0.75rem; pointer-events:none; max-width:calc(100% - 1.2rem); }
+  .conus-stamp .live{ color:var(--green); }
+  .conus-stamp .old{ color:var(--amber); }
+  .dbz-bar{ height:10px; border-radius:5px; border:1px solid var(--edge); margin:0.4rem 0 0.2rem;
+    background:linear-gradient(90deg,#9cc4d8 0%,#2f6db3 12%,#04e9e7 18%,#01c501 30%,#008e00 40%,#fdf802 50%,#e5bc00 56%,#fd9500 62%,#fd0000 70%,#d40000 76%,#bc0000 80%,#f800fd 86%,#9854c6 93%,#fdfdfd 100%); }
+  .dbz-scale{ display:flex; justify-content:space-between; font-family:'IBM Plex Mono', monospace; font-size:0.66rem; color:var(--text-dim); }
+  body.conus-full .tab-content{ z-index:5000; }
+  #conusPanel.is-full{ position:fixed; inset:0; z-index:5000; margin:0; width:auto; border-radius:0; display:flex; flex-direction:column; }
+  #conusPanel.is-full .map-wrap{ flex:1 1 auto; }
+  #conusPanel.is-full #conusMap{ height:100%; }
+  #conusPanel.is-full .map-controls{ padding-bottom:calc(0.7rem + env(safe-area-inset-bottom,0px)); }
+  @media (max-width:600px){
+    #conusMap{ height: clamp(300px, 58vh, 560px); }
+    .conus-stamp{ bottom:2.9rem; font-size:0.7rem; }
+    .conus-controls .btn{ padding:0.5rem 0.65rem; font-size:0.75rem; }
+    .conus-controls input[type=range]{ flex-basis:100%; order:10; }
+  }
+
   ::-webkit-scrollbar{ width:6px; }
   ::-webkit-scrollbar-thumb{ background: var(--edge); border-radius:4px; }
 </style>
@@ -310,6 +337,41 @@
       <p class="section-title">🌫 Aerosol Watch</p>
       <p class="section-note">How hazy the air is (aerosol optical depth), plus dust and fine particles, compared with this spot's own last 7 days.</p>
       <div id="aerosolCard"><div class="empty-state">loading&hellip;</div></div>
+
+      <section class="full-bleed" id="conusSection" aria-labelledby="conusTitle">
+        <p class="section-title" id="conusTitle">Live U.S. NEXRAD Radar <span class="source-tag">SOURCE: NOAA NEXRAD via Iowa Environmental Mesonet</span></p>
+        <p class="section-note">The nationwide composite of every NOAA NEXRAD radar (base reflectivity), updated every 5 minutes. Press play to watch the last hour move, tap the map to zoom and pan anywhere in the U.S. New radar pictures are added on their own as they come out — no key, no cost.</p>
+        <div class="map-panel" id="conusPanel">
+          <div class="map-wrap">
+            <div id="conusMap" role="region" aria-label="Animated NEXRAD radar map of the continental United States"></div>
+            <button class="map-recenter-btn" id="conusFullBtn" style="z-index:1100;">⛶ Full screen</button>
+            <div class="conus-stamp" id="conusStamp">loading radar&hellip;</div>
+          </div>
+          <div class="map-controls conus-controls">
+            <button class="btn" id="conusPrev" aria-label="Previous frame">⏮</button>
+            <button class="btn primary" id="conusPlay" aria-label="Play">▶ Play</button>
+            <button class="btn" id="conusNext" aria-label="Next frame">⏭</button>
+            <button class="btn on" id="conusLoop" aria-pressed="true" title="Loop the animation">🔁 Loop</button>
+            <input type="range" id="conusSlider" min="0" max="0" value="0" aria-label="Radar frame">
+            <button class="btn ghost" id="conusSpeed" title="Animation speed">1×</button>
+            <button class="btn ghost" id="conusLatest" title="Jump to the newest picture">⏭ Now</button>
+          </div>
+        </div>
+        <div class="chip-row" id="conusLenChips">
+          <button class="chip" data-len="30">30 min</button>
+          <button class="chip active" data-len="60">1 h</button>
+          <button class="chip" data-len="120">2 h</button>
+          <button class="chip" data-len="180">3 h</button>
+          <button class="chip" id="conusFitBtn">🇺🇸 Whole country</button>
+          <button class="chip" id="conusKcBtn">📍 Zoom to KC</button>
+        </div>
+        <div class="card tight">
+          <div class="dbz-bar" aria-hidden="true"></div>
+          <div class="dbz-scale"><span>5</span><span>20</span><span>35</span><span>50</span><span>65</span><span>75 dBZ</span></div>
+          <p style="margin:0.4rem 0 0;font-size:0.82rem;line-height:1.55;color:var(--text-dim);">Blue/gray = very weak echoes (drizzle, bugs, birds) · green = light rain · yellow = moderate · orange/red = heavy · pink/purple/white = hail likely. Composite = the strongest return from any radar at each spot, so it can show rain aloft that never reaches the ground.</p>
+        </div>
+        <p class="field-hint" id="conusStatus"></p>
+      </section>
 
       <p class="section-title">Command Map</p>
       <p class="section-note">Toggle layers independently. Each layer states its own data source. The map background is plain geography (roads, parks, rivers) in muted colors — <strong>any bright blue/green/yellow/red you see is real rain</strong> from the Precipitation layer, not land features.</p>
@@ -1648,6 +1710,186 @@ document.getElementById('theaterFullBtn').addEventListener('click', ()=>{
 (function(){
   const el = document.getElementById('theaterPanel');
   const start = ()=>{ if(!theater.started){ theater.started = true; theaterLoad(); } };
+  if('IntersectionObserver' in window){
+    const io = new IntersectionObserver(entries=>{ if(entries.some(e=>e.isIntersecting)){ io.disconnect(); start(); } }, { rootMargin:'200px' });
+    io.observe(el);
+  } else start();
+})();
+/* ---- Live U.S. NEXRAD Radar: CONUS composite base reflectivity from
+   Iowa Environmental Mesonet's tile cache (ridge::USCOMP-N0Q-YYYYMMDDHHMM,
+   5-minute steps, the same product the Radar Theater uses; keyless, free,
+   built from NOAA NEXRAD Level III data). The newest valid time comes from
+   IEM's n0q_0.json when the browser can read it; otherwise it's estimated
+   as 10 minutes behind the clock. A check every 60 s appends new frames
+   and drops the oldest, so a page left open keeps showing live radar. ---- */
+const CONUS_BOUNDS = [[24.3, -125.0], [49.6, -66.9]];
+const conus = { lenMin:60, frames:[], idx:0, timer:null, speed:1, loop:true, map:null, started:false, refreshTimer:null, latestSource:'estimate', token:0 };
+
+async function conusLatestTime(){
+  try {
+    const ctl = ('AbortController' in window) ? new AbortController() : null;
+    const to = ctl ? setTimeout(()=>ctl.abort(), 8000) : null;
+    const res = await fetch('https://mesonet.agron.iastate.edu/data/gis/images/4326/USCOMP/n0q_0.json?_=' + Date.now(), ctl ? { signal: ctl.signal } : {});
+    if(to) clearTimeout(to);
+    if(res.ok){
+      const t = Date.parse(((await res.json()).meta || {}).valid);
+      if(!isNaN(t) && t <= Date.now() + 60000 && Date.now() - t < 6 * 3600000){ conus.latestSource = 'iem'; return Math.floor(t / 300000) * 300000; }
+    }
+  } catch(e){ /* CORS-blocked or offline: fall back to the estimate below */ }
+  conus.latestSource = 'estimate';
+  return Math.floor((Date.now() - 10 * 60000) / 300000) * 300000;
+}
+
+function conusMakeLayer(f){
+  const layer = L.tileLayer(`${IEM_TILE}ridge::USCOMP-N0Q-${stampFor(f.t)}/{z}/{x}/{y}.png`, {
+    opacity: 0, zIndex: 5, maxNativeZoom: 10, maxZoom: 12, updateWhenIdle: true, keepBuffer: 1,
+    attribution: 'NEXRAD radar: NOAA/NWS via <a href="https://mesonet.agron.iastate.edu/" target="_blank" rel="noopener">Iowa Environmental Mesonet</a>'
+  });
+  let ok = 0;
+  layer.on('tileload', ()=>{ ok++; });
+  layer.on('load', ()=>{
+    f.state = ok > 0 ? 'ok' : 'missing';
+    conusStatusLine();
+    if(conus.frames[conus.idx] === f) conusShow(conus.idx);
+  });
+  f.layer = layer;
+  layer.addTo(conus.map);
+}
+
+function conusStatusLine(){
+  const n = conus.frames.length, loaded = conus.frames.filter(f=>f.state !== 'loading').length, missing = conus.frames.filter(f=>f.state === 'missing').length;
+  const src = conus.latestSource === 'iem' ? 'newest time from IEM' : 'newest time estimated (IEM status file not readable from this browser)';
+  document.getElementById('conusStatus').innerHTML = `${loaded < n ? `Loading… ${loaded} of ${n} pictures` : `${n} pictures, 5 minutes apart`}${missing ? ` · ${missing} not available (shown as NO DATA)` : ''} · checks for new radar every minute · ${src} · <span class="source-tag">MEASURED · SOURCE: NOAA NEXRAD composite (USCOMP-N0Q) via Iowa Environmental Mesonet</span>`;
+}
+
+function conusShow(i){
+  const n = conus.frames.length;
+  if(!n) return;
+  conus.idx = Math.max(0, Math.min(n - 1, i));
+  conus.frames.forEach((f, k)=>{ if(f.layer) f.layer.setOpacity(k === conus.idx ? 0.8 : 0); });
+  document.getElementById('conusSlider').max = n - 1;
+  document.getElementById('conusSlider').value = conus.idx;
+  const f = conus.frames[conus.idx];
+  const ago = Math.max(0, Math.round((Date.now() - f.t) / 60000));
+  const isNewest = conus.idx === n - 1;
+  const tag = isNewest ? `<span class="${ago <= 20 ? 'live' : 'old'}">● LATEST</span> · ` : '';
+  document.getElementById('conusStamp').innerHTML = `${tag}${escapeHtml(fmtTime(f.t))} · ${ago} min ago · ${conus.idx + 1}/${n}${f.state === 'missing' ? ' · <span style="color:#ffb020">NO DATA</span>' : (f.state === 'loading' ? ' · loading…' : '')}`;
+}
+
+function conusSetPlayLabel(){
+  const b = document.getElementById('conusPlay');
+  b.textContent = conus.timer ? '⏸ Pause' : '▶ Play';
+  b.setAttribute('aria-label', conus.timer ? 'Pause' : 'Play');
+}
+function conusStop(){ if(conus.timer){ clearTimeout(conus.timer); conus.timer = null; } conusSetPlayLabel(); }
+function conusTick(){
+  const n = conus.frames.length;
+  if(!n){ conusStop(); return; }
+  let next = conus.idx + 1;
+  if(next >= n){
+    if(!conus.loop){ conusStop(); return; }
+    next = 0;
+  }
+  // Skip frames that turned out to be empty so the loop doesn't flash blank.
+  for(let k = 0; k < n && conus.frames[next].state === 'missing'; k++) next = (next + 1) % n;
+  conusShow(next);
+  const delay = (conus.idx === n - 1 ? 1600 : 550) / conus.speed;
+  conus.timer = setTimeout(conusTick, delay);
+  conusSetPlayLabel();
+}
+function conusPlay(){
+  if(!conus.frames.length) return;
+  if(conus.idx === conus.frames.length - 1) conus.idx = -1;
+  conusTick();
+}
+
+async function conusLoad(){
+  if(!LEAFLET_AVAILABLE){ document.getElementById('conusStatus').textContent = 'Map library not loaded — live radar unavailable.'; return; }
+  const token = ++conus.token;
+  const wasPlaying = !!conus.timer;
+  conusStop();
+  document.querySelectorAll('#conusLenChips .chip[data-len]').forEach(c=>c.classList.toggle('active', +c.dataset.len === conus.lenMin));
+  if(!conus.map){
+    conus.map = lockedMap('conusMap', [38.5, -96], 4);
+    conus.map.setMinZoom(3);
+    conus.map.fitBounds(CONUS_BOUNDS);
+    conus.map.createPane('baseTiles'); conus.map.getPane('baseTiles').style.zIndex = 150;
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { pane:'baseTiles', attribution:'&copy; OpenStreetMap contributors', subdomains:'abc', maxZoom:19 }).addTo(conus.map);
+    L.marker([CURRENT_LOCATION.lat, CURRENT_LOCATION.lon]).addTo(conus.map).bindPopup(CURRENT_LOCATION.label);
+    if('ResizeObserver' in window) new ResizeObserver(()=>conus.map.invalidateSize()).observe(document.getElementById('conusMap'));
+  }
+  const latest = await conusLatestTime();
+  if(token !== conus.token) return;
+  conus.frames.forEach(f=>{ if(f.layer) conus.map.removeLayer(f.layer); });
+  conus.frames = [];
+  for(let t = latest - conus.lenMin * 60000; t <= latest; t += 300000) conus.frames.push({ t, state:'loading', layer:null });
+  conus.frames.forEach(conusMakeLayer);
+  conusShow(conus.frames.length - 1);
+  conusStatusLine();
+  if(wasPlaying) conusPlay();
+}
+
+// Append any frames newer than the last one, drop the same number of old
+// ones. If the viewer was sitting on the newest picture, follow it.
+async function conusRefresh(){
+  if(!conus.map || !conus.frames.length || document.hidden) return;
+  const latest = await conusLatestTime();
+  const last = conus.frames[conus.frames.length - 1].t;
+  if(latest <= last) return;
+  const following = conus.idx === conus.frames.length - 1;
+  for(let t = last + 300000; t <= latest; t += 300000){
+    const f = { t, state:'loading', layer:null };
+    conus.frames.push(f); conusMakeLayer(f);
+  }
+  const minT = latest - conus.lenMin * 60000;
+  while(conus.frames.length && conus.frames[0].t < minT){
+    const old = conus.frames.shift();
+    if(old.layer) conus.map.removeLayer(old.layer);
+    conus.idx = Math.max(0, conus.idx - 1);
+  }
+  if(following && !conus.timer) conus.idx = conus.frames.length - 1;
+  conusShow(conus.idx);
+  conusStatusLine();
+}
+
+document.getElementById('conusPlay').addEventListener('click', ()=>{ conus.timer ? conusStop() : conusPlay(); });
+document.getElementById('conusPrev').addEventListener('click', ()=>{ conusStop(); conusShow(conus.idx - 1 < 0 ? conus.frames.length - 1 : conus.idx - 1); });
+document.getElementById('conusNext').addEventListener('click', ()=>{ conusStop(); conusShow(conus.idx + 1 >= conus.frames.length ? 0 : conus.idx + 1); });
+document.getElementById('conusLatest').addEventListener('click', ()=>{ conusStop(); conusShow(conus.frames.length - 1); });
+document.getElementById('conusSlider').addEventListener('input', e=>{ conusStop(); conusShow(+e.target.value); });
+document.getElementById('conusLoop').addEventListener('click', e=>{
+  conus.loop = !conus.loop;
+  e.currentTarget.classList.toggle('on', conus.loop);
+  e.currentTarget.setAttribute('aria-pressed', String(conus.loop));
+});
+document.getElementById('conusSpeed').addEventListener('click', e=>{
+  conus.speed = conus.speed === 1 ? 2 : (conus.speed === 2 ? 0.5 : 1);
+  e.currentTarget.textContent = (conus.speed === 0.5 ? '½' : conus.speed) + '×';
+});
+document.querySelectorAll('#conusLenChips .chip[data-len]').forEach(c=>c.addEventListener('click', ()=>{ conus.lenMin = +c.dataset.len; conusLoad(); }));
+document.getElementById('conusFitBtn').addEventListener('click', ()=>{ if(conus.map) conus.map.fitBounds(CONUS_BOUNDS); });
+document.getElementById('conusKcBtn').addEventListener('click', ()=>{ if(conus.map) conus.map.setView([CURRENT_LOCATION.lat, CURRENT_LOCATION.lon], 7); });
+document.getElementById('conusFullBtn').addEventListener('click', ()=>{
+  const panel = document.getElementById('conusPanel');
+  const full = !panel.classList.contains('is-full');
+  panel.classList.toggle('is-full', full);
+  document.body.classList.toggle('conus-full', full);
+  document.getElementById('conusFullBtn').textContent = full ? '✕ Exit full screen' : '⛶ Full screen';
+  if(full){ const ov = panel.querySelector('.map-lock-overlay'); if(ov) ov.click(); }
+  if(conus.map) setTimeout(()=>conus.map.invalidateSize(), 80);
+});
+document.addEventListener('keydown', e=>{ if(e.key === 'Escape' && document.getElementById('conusPanel').classList.contains('is-full')) document.getElementById('conusFullBtn').click(); });
+// Pause the animation while the page is hidden and catch up when it's back.
+document.addEventListener('visibilitychange', ()=>{ if(document.hidden) conusStop(); else conusRefresh(); });
+// Load when the section scrolls into view (same pattern as Radar Theater).
+(function(){
+  const el = document.getElementById('conusPanel');
+  const start = ()=>{
+    if(conus.started) return;
+    conus.started = true;
+    conusLoad();
+    conus.refreshTimer = setInterval(conusRefresh, 60000);
+  };
   if('IntersectionObserver' in window){
     const io = new IntersectionObserver(entries=>{ if(entries.some(e=>e.isIntersecting)){ io.disconnect(); start(); } }, { rootMargin:'200px' });
     io.observe(el);
